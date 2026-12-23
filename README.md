@@ -32,13 +32,6 @@ Keyboard: Space pauses, left and right arrows change stretch, Esc ends the routi
 
 If you change a routine's times, keep the total at 300 seconds. The browser console (F12) warns you if it isn't.
 
-## Putting it on GitHub Pages
-
-1. On GitHub, create a new **public** repository, for example `sit-n-stretch`.
-2. Choose **uploading an existing file** and drag in everything from this folder, including the `css` and `js` folders. Commit.
-3. Go to **Settings > Pages**. Under **Source** choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
-4. After a few minutes (up to 10) the app is live at `https://YOUR-USERNAME.github.io/sit-n-stretch/`.
-
 ## References
 
 The instructions are written for this app, based on the stretches described in these sources. "Seated Diver" adapts the Diver stretch from the Bend app, which is done standing. Half Neck Rolls stay in the front half of the circle so the head never tips back.
