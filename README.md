@@ -18,20 +18,33 @@ It is a plain website: HTML, CSS and JavaScript, with nothing to install or buil
 
 Each part also has 5 seconds to get into position, which brings every routine to exactly 5 minutes.
 
-Keyboard: Space pauses, left and right arrows change stretch, Esc ends the routine.
+## Meditation
+
+Breathing exercises below the routines. Each stands on its own, with a demonstration, a timer and a choice of session length.
+
+| Exercise | One round (seconds) | Targets |
+| --- | --- | --- |
+| Box Breathing | In 4, hold 4, out 4, rest 4 | Sudden stress, racing thoughts and focus |
+| 4-7-8 Breathing | In 4, hold 7, out 8 | Anxiety, tension and winding down before sleep |
+| Pursed-Lip Breathing | In 2, out 4 | Shortness of breath and fast, shallow breathing |
+| Slow Belly Breathing | In 5, out 5 | Everyday stress, tight shoulders and chest breathing |
+| Alternate Nostril | In left 4, out right 4, in right 4, out left 4 | Stress, scattered attention and settling before a task |
+
+Keyboard: Space pauses, left and right arrows change stretch, Esc ends the routine. In a breathing exercise, Space starts and pauses, and Esc goes back.
 
 ## Features
 
-- **Daily Login:** opening the app fills in the next day on a five-day card (Day 1 to Day 5), once per day. Missing a day doesn't lose your progress. The card starts over every Monday and is saved in the browser, so each browser keeps its own.
+- **Daily Login:** once a day, a popup on the first screen offers the next day (Day 1 to Day 5) to claim. Close it without claiming and a button stays on the card. Missing a day doesn't lose your progress. The card starts over every Monday and is saved in the browser, so each browser keeps its own.
 - **Previews:** on a routine's page, point at a stretch (or Tab to it) to see it move, with a short description.
-- **Your Trainer:** choose a female or male Trainer and one of six outfit colors on the first screen. The choice follows you through every routine until the page is refreshed or closed.
+- **Your Trainer:** choose Trainer 1 or Trainer 2 and one of six outfit colors on the first screen. The choice follows you through every routine until the page is refreshed or closed.
 
 ## Changing things
 
 | To change | Edit |
 | --- | --- |
 | Stretch names, descriptions, instructions, times, routines, note colors | `js/stretches.js` |
-| How the Trainer moves in each stretch | `js/poses.js` |
+| Breathing exercises, their timing, wording and session lengths | `js/breathing.js` |
+| How the Trainer moves in each stretch and breathing exercise | `js/poses.js` |
 | How the Trainers look (`LOOK` and `OUTFITS` at the top set the colors, `BUILDS` the body shapes) | `js/trainer.js` |
 | Buttons, timer, daily login, previews and screens | `js/app.js` |
 | Fonts, paper, tape and layout | `css/style.css` |
@@ -54,5 +67,12 @@ The instructions are written for this app, based on the stretches described in t
 - [Denver Health: Yoga at your desk](https://www.denverhealth.org/-/media/files/blog-articles/yoga-at-your-desk.pdf)
 - [HSS: Seated stretches](https://www.hss.edu/health-library/move-better/seated-stretches)
 - [USC: Ergonomics stretches](https://emeriti.usc.edu/wp-content/uploads/2022/02/Ergonomics-Stretches-Handout.pdf)
+- [Cleveland Clinic: Box breathing](https://health.clevelandclinic.org/box-breathing-benefits)
+- [Cleveland Clinic: 4-7-8 breathing](https://health.clevelandclinic.org/4-7-8-breathing)
+- [American Lung Association: Breathing exercises](https://www.lung.org/lung-health-diseases/wellness/breathing-exercises)
+- [Cleveland Clinic: Pursed-lip breathing](https://my.clevelandclinic.org/health/procedures/9443-pursed-lip-breathing)
+- [VA Whole Health: Diaphragmatic breathing](https://www.va.gov/WHOLEHEALTHLIBRARY/tools/diaphragmatic-breathing.asp)
+- [Study: equal breathing at 5.5 to 6 breaths a minute](https://pubmed.ncbi.nlm.nih.gov/24380741/)
+- [Cleveland Clinic: Alternate nostril breathing](https://health.clevelandclinic.org/alternate-nostril-breathing)
 
 Sit N Stretch is general wellness information, not medical advice.

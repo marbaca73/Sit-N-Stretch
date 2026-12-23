@@ -2,7 +2,7 @@
  *
  *   const trainer = new Trainer();
  *   trainer.draw(canvas2d, { id, side, amount, time, turn })
- *   trainer.look = { build: "male", outfit: "green" }   // see BUILDS and OUTFITS
+ *   trainer.look = { build: "trainer2", outfit: "green" }   // see BUILDS and OUTFITS
  *
  * A pose from poses.js becomes a skeleton (solve), the skeleton becomes a
  * smooth mesh (Mesh), and one shared WebGL canvas renders it. The result is
@@ -13,7 +13,7 @@
 const LOOK = {
   skin: [0.97, 0.96, 0.945], hair: [0.31, 0.265, 0.25],
   pants: [0.36, 0.335, 0.335], shorts: [0.2, 0.2, 0.215], grey: [0.49, 0.5, 0.52],
-  cushion: [0.56, 0.45, 0.41], wood: [0.8, 0.68, 0.55],
+  lips: [0.78, 0.5, 0.47], cushion: [0.56, 0.45, 0.41], wood: [0.8, 0.68, 0.55],
 };
 
 /* The clothes you can pick. `glow` recolors the warm spot when it would get lost against the top. */
@@ -25,6 +25,8 @@ const OUTFITS = {
   purple: { name: "Purple", top: [0.51, 0.36, 0.76] },
   pink: { name: "Pink", top: [0.91, 0.59, 0.84], glow: [1, 0.78, 0.25] },
 };
+// Where the air goes in and out, measured from the middle of the head
+const MOUTH = [0, -0.066, 0.1], NOSTRILS = [[0.011, -0.03, 0.106], [-0.011, -0.03, 0.106]];
 const GLOW = [0.93, 0.47, 0.38];
 
 /* ---------- small vector and rotation helpers ---------- */
@@ -124,7 +126,7 @@ function solve(from, to, w, breath, shoulders = 0.168) {
     return { hip, knee, ankle, dir: unit(lerp3(A[key].dir, B[key].dir, w)) };
   };
 
-  return { spine, chest, neckMid, skull, head, place, arms: [arm("L", 1), arm("R", -1)], legs: [leg("footL", 1), leg("footR", -1)] };
+  return { belly: num("belly"), purse: num("purse"), spine, chest, neckMid, skull, head, place, arms: [arm("L", 1), arm("R", -1)], legs: [leg("footL", 1), leg("footR", -1)] };
 }
 
 /* ---------- skeleton -> mesh ---------- */
@@ -235,7 +237,7 @@ const TORSO = [
   [0.96, 0.118, 0.07, 0], [1.02, 0.07, 0.055, 0], [1.05, 0.05, 0.047, 0],
 ];
 
-const TORSO_MALE = [
+const TORSO_2 = [
   [-0.2, 0.098, 0.075, 0], [-0.1, 0.15, 0.109, -0.005], [0.02, 0.158, 0.115, -0.008], [0.18, 0.146, 0.104, 0],
   [0.36, 0.137, 0.097, 0.004], [0.56, 0.152, 0.106, 0.011], [0.74, 0.172, 0.114, 0.013], [0.88, 0.17, 0.096, 0.006],
   [0.96, 0.13, 0.074, 0], [1.02, 0.078, 0.06, 0], [1.05, 0.056, 0.052, 0],
@@ -244,17 +246,17 @@ const TORSO_MALE = [
 /* The two Trainers share every pose; only these measurements and their clothes differ.
  * shoulders = half their width; arm, leg, neck = thickness; jaw = how much the face narrows */
 const BUILDS = {
-  female: { name: "Female", torso: TORSO, shoulders: 0.168, arm: 1, leg: 1, neck: 0.05, jaw: 0.3 },
-  male: { name: "Male", torso: TORSO_MALE, shoulders: 0.182, arm: 1.2, leg: 1.07, neck: 0.058, jaw: 0.2 },
+  trainer1: { name: "Trainer 1", torso: TORSO, shoulders: 0.168, arm: 1, leg: 1, neck: 0.05, jaw: 0.3 },
+  trainer2: { name: "Trainer 2", torso: TORSO_2, shoulders: 0.182, arm: 1.2, leg: 1.07, neck: 0.058, jaw: 0.2 },
 };
 
 function buildBody(sk, look) {
   const m = new Mesh();
-  const male = look.build === "male", build = BUILDS[look.build], accent = OUTFITS[look.outfit].top;
+  const second = look.build === "trainer2", build = BUILDS[look.build], accent = OUTFITS[look.outfit].top;
   // Blue is a grey shirt with blue sides; the other shirts are colored with grey sides.
-  const shirt = male && look.outfit === "blue" ? LOOK.grey : accent;
+  const shirt = second && look.outfit === "blue" ? LOOK.grey : accent;
   const panel = shirt === accent ? LOOK.grey : accent;
-  const pants = male ? LOOK.shorts : LOOK.pants;
+  const pants = second ? LOOK.shorts : LOOK.pants;
 
   const torso = (from, to, grow, color, rings = 26, n = 28) => m.loft(rings, n, color, (i, a) => {
     const t = mix(from, to, i / (rings - 1));
@@ -264,10 +266,12 @@ function buildBody(sk, look) {
     const R = s0.R.map((axis, j) => lerp3(axis, s1.R[j], f));
     const centre = add(lerp3(s0.p, s1.p, f), mul(R[1], (t - at / SPINE_STEPS) * SPINE));
     const [rx, rz, dz] = profile(build.torso, t);
-    return add(centre, add(mul(R[0], Math.cos(a) * (rx + grow)), mul(R[2], Math.sin(a) * (rz + grow) + dz)));
+    // A breath in: the belly swells forward, and the ribs follow a little
+    const swell = sk.belly * (0.05 * Math.exp(-((t - 0.32) ** 2) / 0.03) + 0.01 * Math.exp(-((t - 0.72) ** 2) / 0.02)) * Math.max(0, Math.sin(a));
+    return add(centre, add(mul(R[0], Math.cos(a) * (rx + grow)), mul(R[2], Math.sin(a) * (rz + grow) + dz + swell)));
   });
   torso(-0.2, 0.2, 0.002, pants);
-  if (male) {
+  if (second) {
     const sides = (row, a) => {
       const edge = mix(0.9, 0.74, ease(row / 22)) + 0.4 * ease((row - 23) / 6);   // widest at the armpit, gone by the collar
       return lerp3(shirt, panel, ease((Math.abs(Math.cos(a)) - edge) / 0.07 + 0.5));
@@ -292,15 +296,22 @@ function buildBody(sk, look) {
   };
   m.ball(LOOK.skin, (x, y, z) => headPoint(x, y, z, 1), 44, 48);
   m.ball(LOOK.hair, (x, y, z) => {
-    const nape = male ? -0.2 : -0.35;
+    const nape = second ? -0.2 : -0.35;
     const inHair = 0.95 * y - 0.72 * z + 0.02 - (y < nape ? (nape - y) * 1.6 : 0);
     // Short hair is squarer on top, with locks brushed up off the forehead.
     const locks = 0.05 * Math.abs(Math.cos(x * 7 + z * 2.5 * Math.sign(x))) * ease(y * 2);
     const quiff = 0.13 * Math.exp(-((y - 0.68) ** 2 / 0.05 + (z - 0.6) ** 2 / 0.12));
-    const full = male ? 1.07 + 0.09 * Math.exp(-((y - 0.62) ** 2) / 0.09) + locks + quiff : 1.085;
+    const full = second ? 1.07 + 0.09 * Math.exp(-((y - 0.62) ** 2) / 0.09) + locks + quiff : 1.085;
     return headPoint(x, y, z > 0.9 ? 0.9 : z, mix(0.9, full, ease((inHair + 0.03) / 0.09)));
   }, 60, 64);
-  if (!male) m.ball(LOOK.hair, (x, y, z) => add(sk.head.p, turnBy(sk.head.R, [x * 0.043, 0.072 + y * 0.041, -0.112 + z * 0.038])), 14, 18);
+  if (!second) m.ball(LOOK.hair, (x, y, z) => add(sk.head.p, turnBy(sk.head.R, [x * 0.043, 0.072 + y * 0.041, -0.112 + z * 0.038])), 14, 18);
+  if (sk.purse > 0.02) {   // lips, only while they are pursed
+    m.loft(12, 16, LOOK.lips, (i, a) => {
+      const around = (i / 11) * 2 * Math.PI, r = 0.0095 + 0.0055 * Math.cos(around);
+      const front = mix(0.076, 0.094, sk.purse) + 0.006 * Math.sin(around);
+      return add(sk.head.p, turnBy(sk.head.R, [Math.cos(a) * r, MOUTH[1] + Math.sin(a) * r, front]));
+    });
+  }
   for (const s of [1, -1]) {
     m.ball(LOOK.skin, (x, y, z) => add(sk.head.p, turnBy(sk.head.R, [s * 0.083 + x * 0.009, -0.012 + y * 0.024, 0.004 + z * 0.015])), 10, 12);
   }
@@ -310,15 +321,15 @@ function buildBody(sk, look) {
     m.tube([sk.place("c", [arm.sign * 0.06, -0.045, 0]), lerp3(sk.place("c", [arm.sign * 0.06, -0.045, 0]), arm.shoulder, 0.5), add(arm.shoulder, mul(unit(sub(sk.chest.p, arm.shoulder)), 0.028))], (t) => mix(0.055, 0.052, t) * mix(1, build.arm, 0.5), shirt);
     const path = limbPath(arm.shoulder, arm.elbow, arm.wrist, 0.05);
     const thick = (t) => profile(ARM, t)[0] * mix(build.arm, 1.08, t);
-    m.tube(path, male ? thick : (t) => profile(ARM, t)[0], LOOK.skin);
-    if (male) m.tube(path.slice(0, 6), (t) => thick((t * 5) / (path.length - 1)) + 0.006, shirt, null, 14, 0.05);
+    m.tube(path, second ? thick : (t) => profile(ARM, t)[0], LOOK.skin);
+    if (second) m.tube(path.slice(0, 6), (t) => thick((t * 5) / (path.length - 1)) + 0.006, shirt, null, 14, 0.05);
     buildHand(m, arm);
   }
 
   for (const leg of sk.legs) {
     const path = limbPath(leg.hip, leg.knee, leg.ankle, 0.085, 9);
     m.tube(path, (t) => profile(LEG, t)[0] * build.leg, LOOK.skin, null, 18);
-    if (male) {
+    if (second) {
       const cut = 11;   // shorts stop just above the knee
       m.tube(path.slice(0, cut), (t) => profile(LEG, (t * (cut - 1)) / (path.length - 1))[0] * build.leg + 0.008, pants, null, 18, 0.05);
     } else {
@@ -410,11 +421,11 @@ void main() {
   gl_FragColor = vec4(base * min(light, vec3(1.04)) * (1.0 - edge * 0.38), 1.0);
 }`;
 
-const MAX_STILLS = 48;   // enough for every screen in one look
+const MAX_STILLS = 60;   // enough for every screen in one look
 
 class Trainer {
   constructor() {
-    this.look = { build: "female", outfit: "blue" };   // who is on screen, and what they wear
+    this.look = { build: "trainer1", outfit: "blue" };   // who is on screen, and what they wear
     this.stills = new Map();                           // finished pictures, see still()
     this.canvas = document.createElement("canvas");
     const gl = (this.gl = this.canvas.getContext("webgl", { alpha: true, antialias: true, preserveDrawingBuffer: true }));
@@ -492,7 +503,7 @@ class Trainer {
   /* id      stretch to show        side    0 = as written, 1 = mirrored
    * amount  0 = sitting normally, 1 = fully in the stretch
    * time    seconds, drives moving stretches and breathing
-   * turn    true once a stretch should change direction
+   * turn    true once a stretch should change direction (breathing: see poses.js)
    * cam     optional camera, otherwise the stretch's own */
   draw(target, { id, side = 0, amount = 1, time = 0, turn = false, cam, glow = amount }) {
     if (!this.ready) return false;
@@ -537,6 +548,11 @@ class Trainer {
 
     const ctx = target.getContext("2d");
     ctx.clearRect(0, 0, width, height);
+    // Where a point on the head lands in this picture, for drawing air on top of it
+    this.onHead = (point) => {
+      const v = sub(sk.place("h", point), eye), depth = -dot(v, back);
+      return [width * (0.5 + (dot(v, right) * f * fit) / aspect / depth / 2), height * (0.5 - (dot(v, up) * f * fit) / depth / 2)];
+    };
     ctx.drawImage(this.canvas, 0, this.canvas.height - height, width, height, 0, 0, width, height);
     return true;
   }

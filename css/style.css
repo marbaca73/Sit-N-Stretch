@@ -111,9 +111,9 @@ body:has(.player) .scrap, body:has(.routine) .scrap-bottom { display: none; }
 .week > div { flex: 1 1 230px; }
 .week h2 { font-size: 1.7rem; }
 .week p { margin-top: .2rem; font-size: .95rem; line-height: 1.4; color: var(--ink-soft); }
-.week ol { display: flex; gap: clamp(.7rem, 1.4vw, 1.3rem); }
-.week li { display: grid; justify-items: center; gap: .3rem; font-size: .9rem; color: var(--ink-soft); }
-.week li.done { font-weight: 700; color: var(--ink); }
+.stamps { display: flex; justify-content: center; gap: clamp(.7rem, 1.4vw, 1.3rem); }
+.stamps li { display: grid; justify-items: center; gap: .3rem; font-size: .9rem; color: var(--ink-soft); }
+.stamps li.done { font-weight: 700; color: var(--ink); }
 .stamp { display: grid; place-content: center; width: 42px; height: 42px; border: 2px dashed rgb(70 54 47 / .35); border-radius: 50%; }
 .done .stamp { border: 0; background: var(--brown); transform: rotate(-8deg); }
 .stamp svg { width: 26px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -132,6 +132,38 @@ body:has(.player) .scrap, body:has(.routine) .scrap-bottom { display: none; }
 .note .picture canvas { position: absolute; inset: 0; }
 .note .length { position: absolute; left: 0; bottom: 1rem; font-weight: 700; }
 .care { grid-column: 1 / -1; font-size: .95rem; color: var(--ink-soft); text-align: center; }
+
+/* the popup that claims a day */
+.login { overflow: visible; width: min(430px, 92vw); padding: 2.6rem 2rem 2rem; border: 0; color: var(--ink); text-align: center; background: var(--paper); box-shadow: 0 30px 60px -12px rgb(70 54 47 / .6); animation: arrive .45s cubic-bezier(.2, 1.3, .4, 1); }
+.login::backdrop { background: rgb(70 54 47 / .5); }
+.login .kind { font-weight: 700; color: var(--brown); }
+.login h2 { font-size: 4.6rem; line-height: 1; }
+.seal { display: grid; place-content: center; width: 112px; height: 112px; margin: 1rem auto; border: 3px dashed rgb(70 54 47 / .35); border-radius: 50%; }
+.seal svg { width: 66px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.claimed .seal { border: 0; background: var(--brown); box-shadow: inset 0 0 0 5px var(--brown), inset 0 0 0 7px rgb(255 255 255 / .55); transform: rotate(-8deg); animation: stamp .5s cubic-bezier(.3, 1.5, .5, 1); }
+.claimed .seal svg { opacity: 1; }
+.login .cheer { min-height: 3.1em; font-size: 1.15rem; text-wrap: balance; }
+.login .stamps { margin-bottom: 1.6rem; }
+.login .button { width: 100%; min-height: 56px; font-size: 1.2rem; }
+.stamps .new .stamp { animation: stamp .5s .15s backwards cubic-bezier(.3, 1.5, .5, 1); }
+.confetti { position: absolute; top: 210px; left: 50%; pointer-events: none; }
+.confetti i { position: absolute; width: 11px; height: 16px; opacity: 0; animation: scatter 1.5s cubic-bezier(.1, .7, .3, 1); }
+@keyframes arrive { from { opacity: 0; transform: translateY(30px) scale(.92); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(14deg) scale(2.2); } }
+@keyframes scatter {
+  0% { opacity: 1; transform: none; }
+  55% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(var(--turn)); }
+}
+
+/* meditation */
+.meditation { grid-column: 1 / -1; margin-top: 1rem; }
+.meditation > h2 { font-size: clamp(2.4rem, 3.4vw, 3.2rem); }
+.meditation > p { margin: .4rem 0 2.4rem; font-size: 1.125rem; }
+.breaths { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.6rem clamp(1rem, 1.6vw, 1.7rem); }
+.breaths .note { padding: 1.7rem 1.1rem 0; }
+.note h3 { font-size: 1.65rem; }
+.note .good-for { font-size: .95rem; }
 
 /* ---------- routine page ---------- */
 .routine {
@@ -185,7 +217,7 @@ body:has(.player) .scrap, body:has(.routine) .scrap-bottom { display: none; }
 .dial b { font: 400 clamp(3.2rem, 4.8vw, 4.4rem)/.9 var(--display); font-variant-numeric: lining-nums tabular-nums; }
 .dial small { font-size: .9rem; font-weight: 700; }
 .steps { display: grid; gap: .7rem; margin: 1.4rem 0; counter-reset: step; font-size: 1.125rem; line-height: 1.45; }
-.steps li { display: grid; grid-template-columns: 1.6rem 1fr; counter-increment: step; }
+.steps li { text-wrap: pretty; display: grid; grid-template-columns: 1.6rem 1fr; counter-increment: step; }
 .steps li::before { content: counter(step); font: 1.5rem/1.1 var(--display); }
 .feel { display: grid; grid-template-columns: 1.6rem 1fr; align-items: baseline; }
 .feel::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--glow); }
@@ -193,6 +225,30 @@ body:has(.player) .scrap, body:has(.routine) .scrap-bottom { display: none; }
 .controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: .7rem; }
 .controls .button { padding-inline: .6rem; }
 .next { margin-top: .9rem; color: var(--ink); }
+
+/* ---------- breathing exercise ---------- */
+.breathing .stage { display: grid; grid-template-rows: 1fr auto; }
+.breathing .stage canvas { min-height: 0; }
+.guide { padding: 1rem .6rem .2rem; }
+.cue { text-align: center; font: 2.3rem/1.1 var(--display); }
+.wave { position: relative; height: 58px; margin: 1rem 10px .7rem; }
+.wave svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wave polyline { fill: none; stroke: rgb(70 54 47 / .35); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.wave i { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #3f7592; box-shadow: 0 0 0 4px var(--paper); }
+.guide ol { display: grid; margin: 0 10px; text-align: center; font-size: .95rem; line-height: 1.3; color: var(--ink-soft); }
+.guide li.on { font-weight: 700; color: var(--ink); }
+.does { margin-top: .8rem; }
+.breathing .steps { margin: 1rem 0; gap: .5rem; font-size: 1.0625rem; }
+.lengths { display: flex; gap: .6rem; min-width: 0; margin: 0 0 .8rem; padding: 0; border: 0; }
+.lengths label { position: relative; flex: 1; }
+.lengths input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lengths span { display: block; padding: .45rem; border-radius: 3px; text-align: center; font-weight: 700; box-shadow: inset 0 0 0 1.5px rgb(70 54 47 / .35); }
+.lengths label:hover span { background: rgb(70 54 47 / .08); }
+.lengths input:checked + span { background: var(--paper); box-shadow: inset 0 0 0 2.5px var(--brown); }
+.lengths input:focus-visible + span { outline: 3px solid var(--brown); outline-offset: 3px; }
+.controls.two { grid-template-columns: 1.4fr 1fr; }
+.button:disabled { opacity: .45; cursor: default; }
+.gentle { margin-top: .4rem; font-size: .95rem; line-height: 1.4; }
 
 /* ---------- finished ---------- */
 .finished { display: grid; place-content: center; justify-items: center; min-height: 100vh; padding: 3rem 1.5rem; }
@@ -204,15 +260,19 @@ body:has(.player) .scrap, body:has(.routine) .scrap-bottom { display: none; }
 @media (max-width: 1080px) {
   .notes { grid-template-columns: repeat(2, 1fr); }
 }
+@media (max-width: 1240px) {
+  .breaths { grid-template-columns: repeat(3, 1fr); }
+}
 @media (max-width: 860px) {
   .board, .routine, .player { grid-template-columns: minmax(0, 1fr); height: auto; }
   .cover { position: relative; top: 0; }
   .player { grid-template-rows: auto; }
   .stage { height: 62vw; }
+  .breathing .stage { height: 90vw; }
   .scrap { display: none; }
 }
 @media (max-width: 560px) {
-  .notes { grid-template-columns: 1fr; }
+  .notes, .breaths { grid-template-columns: 1fr; }
 }
 /* Short laptop screens: keep the whole player visible without scrolling */
 @media (max-height: 760px) and (min-width: 861px) {
@@ -223,7 +283,15 @@ body:has(.player) .scrap, body:has(.routine) .scrap-bottom { display: none; }
   .dial b { font-size: 3rem; }
   .sheet footer { padding-top: .7rem; }
   .next { margin-top: .5rem; }
+  .does { margin-top: .5rem; font-size: 1rem; line-height: 1.4; }
+  .breathing .steps { margin: .6rem 0; gap: .2rem; font-size: 1rem; }
+  .breathing .dial { width: 100px; }
+  .breathing .dial b { font-size: 2.5rem; }
+  .cue { font-size: 1.8rem; }
+  .wave { height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .note, .button, .stretches .polaroid { transition: none; }
+  .login, .claimed .seal, .stamps .new .stamp { animation: none; }
+  .confetti { display: none; }
 }

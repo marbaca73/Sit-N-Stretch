@@ -6,7 +6,8 @@
  *
  * Body:   hip / curve / neck = [forward bend, bend to left, turn to left]
  *         shrug (shoulders up), round (shoulders forward), slide (sit forward),
- *         tuck (head forward, or back when negative)
+ *         tuck (head forward, or back when negative),
+ *         belly (0 = breathed out, 1 = full breath), purse (1 = lips pursed)
  * Hands:  L / R = { s: space, at: palm position, dir: where fingers point,
  *         palm: where the palm faces, pole: which way the elbow points,
  *         el: exact elbow position (optional), curl: finger bend }
@@ -33,7 +34,7 @@ const STEP = { at: [0.1, 0.085, 0.42], dir: [0.12, -0.12, 1], pole: [0, 1, 0.6] 
 
 const NEUTRAL = {
   hip: [0, 0, 0], curve: [0, 0, 0], neck: [0, 0, 0],
-  shrug: 0, round: 0, slide: 0, tuck: 0,
+  shrug: 0, round: 0, slide: 0, tuck: 0, belly: 0, purse: 0,
   ...both(LAP), footL: STEP, footR: flip(STEP),
 };
 
@@ -197,6 +198,38 @@ const POSES = {
     move: (p, turn) => {
       const a = p * 2 * Math.PI * (turn ? -1 : 1);
       return { hip: [-5, 0, 0], footL: { at: [0.1, 0.33, 0.68], dir: [0.55 * Math.cos(a), 0.35 + 0.55 * Math.sin(a), 1], pole: [0, 1, 0.5] }, ...both(SEAT) };
+    },
+  },
+
+  /* ---------- breathing: p runs from 0 (empty) to 0.5 (full) and back ---------- */
+  "box": {
+    cam: [34, 6, 2.55, 0.86], period: 1, glow: [["c", 0, -0.12, 0.1, 0.15]],
+    move: (p) => ({ belly: wave(p), shrug: 0.006 * wave(p), curve: [mix(3, -3, wave(p)), 0, 0] }),
+  },
+  "four-seven-eight": {
+    cam: [50, 5, 2.3, 0.92], period: 1, glow: [["c", 0, -0.28, 0.1, 0.17]],
+    move: (p, turn) => ({ belly: wave(p), purse: 0.8 * Number(turn), curve: [mix(3, -3, wave(p)), 0, 0], neck: [mix(4, -3, wave(p)), 0, 0] }),
+  },
+  "pursed-lip": {
+    cam: [58, 4, 2.05, 0.96], period: 1, glow: [["c", 0, -0.12, 0.1, 0.15]],
+    move: (p, turn) => ({ belly: wave(p), purse: Number(turn), curve: [mix(3, -2, wave(p)), 0, 0] }),
+  },
+  "belly": {
+    cam: [56, 7, 2.35, 0.84], period: 1, glow: [["c", 0, -0.31, 0.11, 0.17]],
+    move: (p) => {
+      const k = wave(p);
+      return {
+        belly: 1.25 * k,
+        L: { s: "c", at: [0.02, -0.31, 0.125 + 0.06 * k], dir: [-1, -0.1, 0], palm: [0, 0, -1], pole: [1, -0.5, -0.3], curl: 0.15 },
+        R: { s: "c", at: [-0.02, -0.12, 0.142 + 0.012 * k], dir: [1, 0.25, 0], palm: [0, 0, -1], pole: [-1, -0.7, -0.1], curl: 0.15 },
+      };
+    },
+  },
+  "alternate-nostril": {
+    cam: [14, 4, 1.8, 1.02], period: 1, glow: [["h", 0, -0.02, 0.1, 0.045]],
+    move: (p, turn) => {
+      const x = mix(-0.03, 0.03, Number(turn));   // fingers rest on the closed side: right at 0, left at 1
+      return { belly: wave(p), R: { s: "h", at: [x - 0.012, -0.112, 0.128], dir: [0.1, 1, -0.06], palm: [0, 0, -1], pole: [-0.8, -1, 0.1], curl: 0.1 } };
     },
   },
 };
