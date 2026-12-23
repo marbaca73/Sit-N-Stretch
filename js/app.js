@@ -26,7 +26,7 @@ function drawPictures() {
 /* ---------- daily login ---------- */
 /* Once per day, up to five days a week, a popup on the board offers the next day to
  * claim. The days are kept in this browser, and the card starts over every Monday. */
-const WEEK_KEY = "sit-n-stretch-week", WEEK_DAYS = 5;
+const WEEK_KEY = "sit-n-stretch-claims", WEEK_DAYS = 5;
 
 const dateKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
 const mondayOf = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
