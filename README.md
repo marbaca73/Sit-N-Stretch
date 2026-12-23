@@ -20,14 +20,20 @@ Each part also has 5 seconds to get into position, which brings every routine to
 
 Keyboard: Space pauses, left and right arrows change stretch, Esc ends the routine.
 
+## Features
+
+- **Daily Login:** opening the app fills in the next day on a five-day card (Day 1 to Day 5), once per day. Missing a day doesn't lose your progress. The card starts over every Monday and is saved in the browser, so each browser keeps its own.
+- **Previews:** on a routine's page, point at a stretch (or Tab to it) to see it move, with a short description.
+- **Your Trainer:** choose a female or male Trainer and one of six outfit colors on the first screen. The choice follows you through every routine until the page is refreshed or closed.
+
 ## Changing things
 
 | To change | Edit |
 | --- | --- |
-| Stretch names, instructions, times, routines, note colors | `js/stretches.js` |
+| Stretch names, descriptions, instructions, times, routines, note colors | `js/stretches.js` |
 | How the Trainer moves in each stretch | `js/poses.js` |
-| How the Trainer looks (`LOOK` at the top sets the colors) | `js/trainer.js` |
-| Buttons, timer and screens | `js/app.js` |
+| How the Trainers look (`LOOK` and `OUTFITS` at the top set the colors, `BUILDS` the body shapes) | `js/trainer.js` |
+| Buttons, timer, daily login, previews and screens | `js/app.js` |
 | Fonts, paper, tape and layout | `css/style.css` |
 
 If you change a routine's times, keep the total at 300 seconds. The browser console (F12) warns you if it isn't.

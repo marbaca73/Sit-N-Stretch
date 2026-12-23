@@ -19,10 +19,78 @@ function fitCanvas(canvas) {
 function drawPictures() {
   app.querySelectorAll("canvas[data-pose]").forEach((canvas) => {
     fitCanvas(canvas);
-    const id = canvas.dataset.pose;
-    const period = (POSES[id] || {}).period || 0;
-    trainer.draw(canvas, { id, amount: id === "rest" ? 0 : 1, time: period * 0.4 });
+    trainer.still(canvas, canvas.dataset.pose);
   });
+}
+
+/* ---------- daily login ---------- */
+/* Opening the app checks you in once per day, up to five days a week. The days
+ * are kept in this browser, and the card starts over every Monday. */
+const WEEK_KEY = "sit-n-stretch-week", WEEK_DAYS = 5;
+
+const dateKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+const mondayOf = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
+
+/* Checks in for today and returns how many days are done this week. */
+function checkIn(today = new Date()) {
+  const week = dateKey(mondayOf(today)), day = dateKey(today);
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(WEEK_KEY)); } catch { /* unreadable: start the week again */ }
+  const days = saved && saved.week === week && Array.isArray(saved.days) ? saved.days : [];
+  if (!days.includes(day) && days.length < WEEK_DAYS) {
+    days.push(day);
+    try { localStorage.setItem(WEEK_KEY, JSON.stringify({ week, days })); } catch { /* storage is full or blocked */ }
+  }
+  return days.length;
+}
+
+function weekCard() {
+  const done = checkIn(), left = WEEK_DAYS - done;
+  const message = left ? `${left} more ${left === 1 ? "day" : "days"} to fill this week's card.` : "You filled this week's card. Nicely done!";
+  return `
+    <div><h2>Daily Login</h2><p>${message} Starts over on Monday.</p></div>
+    <ol>
+      ${Array.from({ length: WEEK_DAYS }, (_, i) => `
+        <li class="${i < done ? "done" : ""}">
+          <span class="stamp" aria-hidden="true">${i < done ? `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ""}</span>
+          Day ${i + 1}<span class="hidden">${i < done ? ", done" : ", not yet"}</span>
+        </li>`).join("")}
+    </ol>`;
+}
+
+/* Checks in again if the app was left open overnight. */
+function refreshWeek() {
+  if (document.hidden) return;
+  const card = app.querySelector(".week");
+  if (card) card.innerHTML = weekCard();
+  else checkIn();
+}
+
+/* ---------- choosing a Trainer ---------- */
+/* The choice lives in trainer.look, in memory only: it follows you through every
+ * routine, and goes back to the default when the page is refreshed or closed. */
+const cssColor = (rgb) => `rgb(${rgb.map((v) => Math.round(v * 255)).join(" ")})`;
+
+function trainerPicker() {
+  const { build, outfit } = trainer.look;
+  return `
+    <form class="picker">
+      <fieldset class="builds">
+        <legend class="hidden">Trainer</legend>
+        ${Object.entries(BUILDS).map(([id, { name }]) => `
+          <label><input type="radio" name="build" value="${id}" ${id === build ? "checked" : ""}><span>${name}</span></label>`).join("")}
+      </fieldset>
+      <fieldset class="outfits">
+        <legend class="hidden">Outfit color</legend>
+        ${Object.entries(OUTFITS).map(([id, { name, top }]) => `
+          <label title="${name}"><input type="radio" name="outfit" value="${id}" aria-label="${name}" ${id === outfit ? "checked" : ""}><span style="--swatch:${cssColor(top)}"></span></label>`).join("")}
+      </fieldset>
+    </form>`;
+}
+
+/* Keeps the "Feel it" dot the same color as the warm spot on the Trainer. */
+function showGlowColor() {
+  app.style.setProperty("--glow", cssColor(OUTFITS[trainer.look.outfit].glow || GLOW));
 }
 
 /* ---------- board ---------- */
@@ -41,8 +109,11 @@ function showBoard() {
           <span class="tape pink"></span>
           <canvas data-pose="rest" style="aspect-ratio:1/1.05"></canvas>
           <p>Your Trainer</p>
+          ${trainerPicker()}
         </div>
       </header>
+      <div class="desk">
+      <section class="week" aria-label="Daily login">${weekCard()}</section>
       <nav class="notes" aria-label="Routines">
         ${ROUTINES.map((routine, i) => `
           <a class="note" href="#/${routine.id}" style="--note:${routine.color};--tilt:${tilts[i % tilts.length]}deg">
@@ -51,9 +122,15 @@ function showBoard() {
             <div class="picture"><canvas data-pose="${routine.cover}"></canvas><span class="length">5 min</span></div>
           </a>`).join("")}
       </nav>
+      </div>
       <p class="care">Use a sturdy chair that won't roll. Move slowly, and stop if anything hurts. If you have an injury or ongoing pain, check with a doctor first.</p>
     </div>`;
   drawPictures();
+  app.querySelector(".picker").addEventListener("change", (event) => {
+    trainer.look = { ...trainer.look, [event.target.name]: event.target.value };
+    showGlowColor();
+    drawPictures();
+  });
 }
 
 /* ---------- routine ---------- */
@@ -71,14 +148,99 @@ function showRoutine(routine) {
       </header>
       <ol class="stretches">
         ${routine.plan.map(([id, seconds]) => `
-          <li class="polaroid">
+          <li class="polaroid" data-stretch="${id}" tabindex="0" aria-describedby="preview">
             <canvas data-pose="${id}" style="aspect-ratio:1"></canvas>
             <h2>${titleOf(id)}</h2>
             <p>${seconds} seconds${STRETCHES[id].sides ? " each side" : ""}</p>
           </li>`).join("")}
       </ol>
+      <aside class="preview" id="preview" role="tooltip" hidden>
+        <canvas></canvas>
+        <h2></h2>
+        <p class="about"></p>
+        <p class="feel"></p>
+      </aside>
     </div>`;
   drawPictures();
+  setUpPreviews();
+}
+
+/* ---------- preview ---------- */
+/* What the Trainer is doing `time` seconds into a preview: into the stretch, hold,
+ * out again, then the other side. Stretches that keep moving just keep going. */
+function previewPose(id, time) {
+  const period = (POSES[id] || {}).period || 0, sides = STRETCHES[id].sides;
+  if (period && !sides) return { id, time, amount: ease(time / 1.4) };
+  const into = 1.6, hold = Math.max(2.6, period), out = 1.4, rest = 0.4;
+  const length = into + hold + out + rest, round = Math.floor(time / length), t = time - round * length;
+  const side = sides ? round % 2 : 0, view = Trainer.camera(id, side);
+  return {
+    id, side, time: t,
+    amount: ease(t / into) * (1 - ease((t - into - hold) / out)),
+    cam: sides && round ? lerpCamera(Trainer.camera(id, 1 - side), view, ease(t / into)) : view,
+  };
+}
+
+/* Shows a moving preview beside whichever stretch you point at (or Tab to). */
+function setUpPreviews() {
+  const preview = app.querySelector(".preview"), canvas = preview.querySelector("canvas");
+  let card = null, wait = 0, frame = 0;
+
+  function place() {
+    const at = card.getBoundingClientRect(), gap = 14, edge = 12;
+    const w = preview.offsetWidth, h = preview.offsetHeight;
+    const right = at.right + gap, left = at.left - gap - w;
+    const x = right + w + edge <= document.documentElement.clientWidth ? right : Math.max(edge, left);
+    const y = Math.min(at.top, window.innerHeight - h - edge);
+    preview.style.left = `${x}px`;
+    preview.style.top = `${Math.max(edge, y)}px`;
+  }
+
+  function hide() {
+    clearTimeout(wait);
+    cancelAnimationFrame(frame);
+    preview.hidden = true;
+    card = null;
+  }
+
+  function show(next) {
+    if (next === card) return;
+    hide();
+    card = next;
+    const id = card.dataset.stretch, stretch = STRETCHES[id];
+    preview.querySelector("h2").textContent = stretch.name;
+    preview.querySelector(".about").textContent = stretch.about;
+    preview.querySelector(".feel").textContent = `Feel it: ${stretch.feel}`;
+    // A short wait, so sweeping the mouse across the page doesn't start every preview.
+    wait = setTimeout(() => {
+      preview.hidden = false;
+      place();
+      fitCanvas(canvas);
+      const start = performance.now();
+      const play = (now) => {
+        trainer.draw(canvas, previewPose(id, Math.max(0, now - start) / 1000));
+        frame = requestAnimationFrame(play);
+      };
+      play(start);
+    }, 140);
+  }
+
+  app.querySelectorAll("[data-stretch]").forEach((item) => {
+    item.addEventListener("mouseenter", () => show(item));
+    item.addEventListener("mouseleave", hide);
+    item.addEventListener("focus", () => show(item));
+    item.addEventListener("blur", hide);
+  });
+  const onKey = (event) => { if (event.key === "Escape") hide(); };
+  const onScroll = () => { if (!preview.hidden) place(); };
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  leave = () => {
+    hide();
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("scroll", onScroll);
+    leave = () => {};
+  };
 }
 
 /* ---------- sound ---------- */
@@ -295,5 +457,10 @@ function route() {
 
 let resizing;
 window.addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawPictures, 120); });
+document.fonts.ready.then(drawPictures);   // the fonts can change the size of the pictures
 window.addEventListener("hashchange", route);
+window.addEventListener("focus", refreshWeek);
+document.addEventListener("visibilitychange", refreshWeek);
+checkIn();
+showGlowColor();
 route();
